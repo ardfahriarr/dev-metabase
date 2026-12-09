@@ -1,0 +1,51 @@
+
+services:
+  metabase:
+    image: metabase/metabase:v0.65.8
+    container_name: metabase
+    hostname: metabase
+    restart: unless-stopped
+    volumes:
+      - /dev/urandom:/dev/random:ro
+    ports:
+      - "3001:3000"
+    environment:
+      MB_DB_TYPE: postgres
+      MB_DB_DBNAME: metabaseappdb
+      MB_DB_PORT: 5432
+      MB_DB_USER: metabase
+      MB_DB_PASS: ${POSTGRES_PASSWORD}
+      MB_DB_HOST: postgres
+      MB_SITE_NAME: Fulfillment Control Tower
+      JAVA_TIMEZONE: Asia/Jakarta
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - metanet1
+
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    hostname: postgres
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: metabase
+      POSTGRES_DB: metabaseappdb
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./pg_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U metabase -d metabaseappdb"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - metanet1
+
+networks:
+  metanet1:
+    driver: bridge
